@@ -35,10 +35,29 @@ MaxHangState maxHangReducer(MaxHangState currentState, List<AppEvent> events) {
        );
     } else if (event is MaxHangSetAdjustedEvent) {
       state = state.copyWith(setsCompleted: event.newSetCount);
+    } else if (event is MaxHangPausedEvent) {
+        state = state.copyWith(
+            isPaused: true,
+            lastPauseTime: event.occurredAt,
+        );
+    } else if (event is MaxHangResumedEvent) {
+        // Calculate accrued pause
+        Duration accrued = state.accumulatedPauseDuration;
+        if (state.lastPauseTime != null) {
+            accrued += event.occurredAt.difference(state.lastPauseTime!);
+        }
+        
+        state = state.copyWith(
+            isPaused: false,
+            lastPauseTime: null, // Reset
+            accumulatedPauseDuration: accrued,
+        );
     } else if (event is MaxHangEndedEvent) {
       state = state.copyWith(
         phase: MaxHangPhase.finished,
         sessionEndTime: event.occurredAt,
+        // Keep sessionId? No, session is done.
+        // But state usually reflects the LAST session until we start new.
       );
     }
   }

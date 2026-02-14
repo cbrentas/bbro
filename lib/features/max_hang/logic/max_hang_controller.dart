@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -18,12 +19,67 @@ class MaxHangController extends StateNotifier<MaxHangState> {
   String? _currentSessionId;
   Timer? _ticker;
 
-  MaxHangController(this.db) : super(const MaxHangState());
+  MaxHangController(this.db) : super(const MaxHangState()) {
+      _restoreState();
+  }
 
   @override
   void dispose() {
     _ticker?.cancel();
     super.dispose();
+  }
+  
+  Future<void> _restoreState() async {
+      // 1. Find the latest 'max_hang_started' event
+      final startEvents = await (db.select(db.eventLog)
+        ..where((t) => t.eventType.equals('max_hang_started'))
+        ..orderBy([(t) => drift.OrderingTerm(expression: t.occurredAt, mode: drift.OrderingMode.desc)])
+        ..limit(1))
+        .get();
+        
+      if (startEvents.isEmpty) return;
+      
+      final lastStart = startEvents.first;
+      final sessionId = lastStart.sessionId;
+      
+      // 2. Check if this session has an 'ended' event
+      final endEvents = await (db.select(db.eventLog)
+        ..where((t) => t.sessionId.equals(sessionId) & t.eventType.equals('max_hang_ended'))
+        ..limit(1))
+        .get();
+        
+      if (endEvents.isNotEmpty) {
+          // It finished. We might want to load the "Last Session Stats" for the UI startup screen?
+          // TODO: Load last stats into state if desired, but for now just ensure we don't resume it.
+          // Maybe just set setsCompleted to show off?
+          return;
+      }
+      
+      // 3. It's an active session! Restore it.
+      _currentSessionId = sessionId;
+      
+      final events = await (db.select(db.eventLog)
+        ..where((t) => t.sessionId.equals(sessionId))
+        ..orderBy([(t) => drift.OrderingTerm(expression: t.id)]))
+        .get();
+
+      final appEvents = events.map((e) => AppEvent.fromJson(jsonDecode(e.payload))).toList();
+      state = maxHangReducer(const MaxHangState(), appEvents);
+      
+      // 4. Resume logic (Ticker)
+      // If we are resumed and NOT paused, we should start the ticker.
+      // If we are finished (logic handled above), we don't.
+      if (state.phase != MaxHangPhase.finished && state.phase != MaxHangPhase.idle) {
+           _startTicker();
+      }
+      
+      // Corner case: If we were "Running" but app killed, do we treat as "Paused"?
+      // User didn't request that ("persist screen lock").
+      // But if app was killed, "elapsed" time naturally jumped.
+      // The state machine handles elapsed time based on timestamps, so it will seemingly "fast forward" or just be correct.
+      // E.g. Started Hang at 10:00:00 (Duration 10s). App killed. App open at 10:00:15.
+      // _checkTransitions -> elapsed = 15s. > 10s. -> Transition to Rest.
+      // This is correct behavior.
   }
 
   void _startTicker() {
@@ -83,6 +139,24 @@ class MaxHangController extends StateNotifier<MaxHangState> {
       await _append(event);
   }
   
+  Future<void> pauseHubSession() async {
+      if (_currentSessionId == null) return;
+      final event = MaxHangPausedEvent(occurredAt: DateTime.now().toUtc());
+      await _append(event);
+  }
+
+  Future<void> resumeHubSession() async {
+      if (_currentSessionId == null) return;
+      final event = MaxHangResumedEvent(occurredAt: DateTime.now().toUtc());
+      await _append(event);
+  }
+
+  Future<void> finishHubSession() async {
+      // Renamed from endSession to match plan, but endSession was already here.
+      // Let's keep endSession or forward to it.
+      await endSession();
+  }
+
   Future<void> endSession() async {
       if (_currentSessionId == null) return;
       _ticker?.cancel();
@@ -94,11 +168,9 @@ class MaxHangController extends StateNotifier<MaxHangState> {
       );
       await _append(event);
       
-      // Reset logic
       _currentSessionId = null;
-      // state = const MaxHangState(); // Or keep it to show summary? 
-      // Usually we navigate away, so state reset is fine relative to the UI lifecycle if provider is auto-dispose?
-      // It is not auto-dispose currently.
+      // We rely on the reducer to set phase=finished. 
+      // The UI will see phase=finished/sessionEndTime!=null and show "Start" screen.
   }
 
   Future<void> adjustSets(int newCount) async {
@@ -137,6 +209,12 @@ class MaxHangController extends StateNotifier<MaxHangState> {
           phase: phaseStr,
       );
       await _append(event);
+      
+      // Haptics
+      if (phase == MaxHangPhase.hanging || phase == MaxHangPhase.resting) {
+          // Start of HANG or End of HANG (Start of REST)
+          HapticFeedback.heavyImpact();
+      }
   }
 
   Future<void> _append(AppEvent event) async {

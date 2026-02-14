@@ -32,161 +32,76 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 60),
               
-              // Action Cards Row
+              // Main Content
               Expanded(
                 child: Column(
                   children: [
-                    // Volume Session Card
+                    // Top Row: Volume and Limit side-by-side
                     Expanded(
-                      child: Card(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () {
-                            final activeSession = ref.read(activeSessionStatusProvider);
-                            if (activeSession != null) {
-                               context.push('/tracker');
-                            } else {
-                               ref.read(trackerProvider.notifier).startNewSession(120);
-                               context.push('/tracker');
-                            }
-                          },
-                                child: Stack(
-                                  children: [
-                                    Positioned(
-                                      right: -20,
-                                      bottom: -20,
-                                      child: Icon(
-                                        Icons.fitness_center,
-                                        size: 140,
-                                        color: Colors.black.withOpacity(0.1),
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.all(24.0),
-                                      child: Consumer(
-                                        builder: (context, ref, child) {
-                                          final activeSession = ref.watch(activeSessionStatusProvider);
-                                          final isResuming = activeSession != null;
-                                          
-                                          return Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.end,
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(8),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black.withOpacity(0.1),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: Icon(
-                                                  isResuming ? Icons.play_circle_fill : Icons.play_arrow, 
-                                                  size: 24, 
-                                                  color: Colors.black
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              Text(
-                                                isResuming ? 'ResumeSession' : 'Start New\nVolume Session',
-                                                style: const TextStyle(
-                                                  fontSize: 24,
-                                                  fontWeight: FontWeight.w900,
-                                                  height: 1.1,
-                                                  color: Colors.black,
-                                                ),
-                                              ),
-                                            ],
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                      flex: 4,
+                      child: Row(
+                        children: [
+                          // Volume Card
+                          Expanded(
+                            child: _buildHomeCard(
+                              context,
+                              title: 'Volume\nSession',
+                              icon: Icons.flash_on,
+                              color: Theme.of(context).colorScheme.primaryContainer,
+                              iconColor: Colors.black,
+                              onTap: () {
+                                final activeSession = ref.read(activeSessionStatusProvider);
+                                if (activeSession != null) {
+                                   context.push('/tracker');
+                                } else {
+                                   ref.read(trackerProvider.notifier).startNewSession(120);
+                                   context.push('/tracker');
+                                }
+                              },
+                              content: Consumer(
+                                builder: (context, ref, child) {
+                                  final activeSession = ref.watch(activeSessionStatusProvider);
+                                  return Text(
+                                    activeSession != null ? 'Resume' : 'Start',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black54),
+                                  );
+                                },
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          // Limit Problems Card
+                          const SizedBox(width: 16),
+                          // Limit Card
                           Expanded(
-                            child: Card(
+                            child: _buildHomeCard(
+                              context,
+                              title: 'Limit\nProblems',
+                              icon: Icons.terrain,
                               color: Theme.of(context).colorScheme.secondary,
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                onTap: () {
-                                  // Navigate to Limit Problems
-                                  context.push('/limit');
-                                },
-                                child: Stack(
-                                  children: [
-                                    Positioned(
-                                      right: -20,
-                                      bottom: -20,
-                                      child: Icon(
-                                        Icons.terrain,
-                                        size: 140,
-                                        color: Colors.black.withOpacity(0.1),
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.all(24.0),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.end,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withOpacity(0.1),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: const Icon(
-                                              Icons.timer, 
-                                              size: 24, 
-                                              color: Colors.black
-                                            ),
-                                          ),
-                                    const SizedBox(height: 12),
-                                    const Text(
-                                      'Limit Problems\nTracking',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                        height: 1.1,
-                                        color: Colors.black,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              iconColor: Colors.black,
+                              onTap: () => context.push('/limit'),
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Bottom Card: Max Hang (Full Width)
+                    Expanded(
+                      flex: 3,
+                      child: _buildHomeCard(
+                        context,
+                        title: 'Max Hang Session',
+                        icon: Icons.fitness_center,
+                        color: Colors.orangeAccent,
+                        iconColor: Colors.black,
+                        onTap: () => context.push('/max_hang'),
+                        isWide: true,
+                        content: const Text('Strength Protocol', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black54)),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              // NEW: Volume Session V2 Button
-              ElevatedButton.icon(
-                onPressed: () => context.push('/volume'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurpleAccent,
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.flash_on),
-                label: const Text('Start Volume Session (V2)'),
-              ),
-              const SizedBox(height: 16),
-              // NEW: Max Hang Session Button
-              ElevatedButton.icon(
-                onPressed: () => context.push('/max_hang'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orangeAccent,
-                  foregroundColor: Colors.black,
-                ),
-                icon: const Icon(Icons.timer),
-                label: const Text('Start Max Hang Session'),
               ),
               const SizedBox(height: 16),
               // History Button
@@ -197,9 +112,72 @@ class HomeScreen extends ConsumerWidget {
                    label: const Text('View Past Sessions', style: TextStyle(color: Colors.white70)),
                  ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 20),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeCard(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Color color,
+    required Color iconColor,
+    required VoidCallback onTap,
+    bool isWide = false,
+    Widget? content,
+  }) {
+    return Card(
+      color: color,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            Positioned(
+              right: isWide ? -10 : -20,
+              bottom: isWide ? -10 : -20,
+              child: Icon(
+                icon,
+                size: isWide ? 160 : 120,
+                color: Colors.black.withOpacity(0.1),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                   if (content != null) ...[
+                      content,
+                      const SizedBox(height: 8),
+                   ],
+                   Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 20, color: iconColor),
+                   ),
+                   const SizedBox(height: 12),
+                   Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: isWide ? 28 : 22,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                        color: Colors.black,
+                      ),
+                   ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

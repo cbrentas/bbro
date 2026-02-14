@@ -281,6 +281,23 @@ Map<String, dynamic> _$LimitProjectDeletedEventToJson(
   'projectId': instance.projectId,
 };
 
+MaxHangPausedEvent _$MaxHangPausedEventFromJson(Map<String, dynamic> json) =>
+    MaxHangPausedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+    );
+
+Map<String, dynamic> _$MaxHangPausedEventToJson(MaxHangPausedEvent instance) =>
+    <String, dynamic>{'occurredAt': instance.occurredAt.toIso8601String()};
+
+MaxHangResumedEvent _$MaxHangResumedEventFromJson(Map<String, dynamic> json) =>
+    MaxHangResumedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+    );
+
+Map<String, dynamic> _$MaxHangResumedEventToJson(
+  MaxHangResumedEvent instance,
+) => <String, dynamic>{'occurredAt': instance.occurredAt.toIso8601String()};
+
 SessionTitleUpdatedEvent _$SessionTitleUpdatedEventFromJson(
   Map<String, dynamic> json,
 ) => SessionTitleUpdatedEvent(

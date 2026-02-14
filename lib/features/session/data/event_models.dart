@@ -52,6 +52,10 @@ sealed class AppEvent extends Equatable {
         return LimitProjectDeletedEvent.fromJson(json);
       case 'max_hang_started':
         return MaxHangStartedEvent.fromJson(json);
+      case 'max_hang_paused':
+        return MaxHangPausedEvent.fromJson(json);
+      case 'max_hang_resumed':
+        return MaxHangResumedEvent.fromJson(json);
       case 'max_hang_phase_started':
         return MaxHangPhaseStartedEvent.fromJson(json);
       case 'max_hang_settings_updated':
@@ -354,6 +358,28 @@ class LimitProjectDeletedEvent extends AppEvent {
   factory LimitProjectDeletedEvent.fromJson(Map<String, dynamic> json) => _$LimitProjectDeletedEventFromJson(json);
   @override
   Map<String, dynamic> toJson() => _$LimitProjectDeletedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangPausedEvent extends AppEvent {
+  const MaxHangPausedEvent({
+    required DateTime occurredAt,
+  }) : super(eventType: 'max_hang_paused', occurredAt: occurredAt);
+
+  factory MaxHangPausedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangPausedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangPausedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangResumedEvent extends AppEvent {
+  const MaxHangResumedEvent({
+    required DateTime occurredAt,
+  }) : super(eventType: 'max_hang_resumed', occurredAt: occurredAt);
+
+  factory MaxHangResumedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangResumedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangResumedEventToJson(this)..['event_type'] = eventType;
 }
 
 @JsonSerializable()

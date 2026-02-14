@@ -109,6 +109,50 @@ class AppDatabase extends _$AppDatabase {
           // Better to explicitly delete attempts or just leave them (orphaned).
           // Let's delete attempts to keep it clean.
           await (delete(limitAttempts)..where((t) => t.projectId.equals(event.projectId))).go();
+      
+      // --- SESSION & MAX HANG HANDLERS ---
+      } else if (event is SessionStartedEvent) {
+          await into(sessions).insert(SessionsCompanion.insert(
+              id: entry.sessionId.value,
+              startedAt: event.occurredAt,
+              status: 'active',
+              title: Value(event.notes ?? 'Untitled Session'), // Default title
+              gymName: Value(event.gymName),
+          ));
+      } else if (event is SessionEndedEvent) {
+          final session = await (select(sessions)..where((t) => t.id.equals(entry.sessionId.value))).getSingleOrNull();
+          if (session != null) {
+              await update(sessions).replace(session.copyWith(
+                  endedAt: Value(event.occurredAt),
+                  status: 'finished',
+                  totalSends: event.totalSends,
+                  maxGrade: Value(event.maxGrade),
+                  // duration could be calc'd, but we trust event? 
+                  // or just diff startedAt/endedAt.
+              ));
+          }
+      } else if (event is MaxHangStartedEvent) {
+          await into(sessions).insert(SessionsCompanion.insert(
+              id: entry.sessionId.value,
+              startedAt: event.occurredAt,
+              status: 'active',
+              title: const Value('Max Hang'),
+          ));
+      } else if (event is MaxHangEndedEvent) {
+          final session = await (select(sessions)..where((t) => t.id.equals(entry.sessionId.value))).getSingleOrNull();
+          if (session != null) {
+              await update(sessions).replace(session.copyWith(
+                  endedAt: Value(event.occurredAt),
+                  status: 'finished',
+                  totalSends: event.totalSets, // Reuse totalSends column for sets
+              ));
+          }
+      } else if (event is SessionTitleUpdatedEvent) {
+          await (update(sessions)..where((t) => t.id.equals(event.sessionId))).write(
+              SessionsCompanion(title: Value(event.title)),
+          );
+      } else if (event is SessionDeletedEvent) {
+          await (delete(sessions)..where((t) => t.id.equals(event.sessionId))).go();
       }
       
       return id;

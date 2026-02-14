@@ -20,6 +20,11 @@ class MaxHangState extends Equatable {
   
   final DateTime? sessionStartTime;
   final DateTime? sessionEndTime;
+  
+  // V2: Lifecycle
+  final bool isPaused;
+  final Duration accumulatedPauseDuration; // Time spent paused
+  final DateTime? lastPauseTime; // When did we start pausing?
 
   const MaxHangState({
     this.phase = MaxHangPhase.idle,
@@ -30,6 +35,9 @@ class MaxHangState extends Equatable {
     this.restDurationSeconds = 180,
     this.sessionStartTime,
     this.sessionEndTime,
+    this.isPaused = false,
+    this.accumulatedPauseDuration = Duration.zero,
+    this.lastPauseTime,
   });
 
   MaxHangState copyWith({
@@ -41,6 +49,9 @@ class MaxHangState extends Equatable {
     int? restDurationSeconds,
     DateTime? sessionStartTime,
     DateTime? sessionEndTime,
+    bool? isPaused,
+    Duration? accumulatedPauseDuration,
+    DateTime? lastPauseTime,
   }) {
     return MaxHangState(
       phase: phase ?? this.phase,
@@ -51,6 +62,9 @@ class MaxHangState extends Equatable {
       restDurationSeconds: restDurationSeconds ?? this.restDurationSeconds,
       sessionStartTime: sessionStartTime ?? this.sessionStartTime,
       sessionEndTime: sessionEndTime ?? this.sessionEndTime,
+      isPaused: isPaused ?? this.isPaused,
+      accumulatedPauseDuration: accumulatedPauseDuration ?? this.accumulatedPauseDuration,
+      lastPauseTime: lastPauseTime ?? this.lastPauseTime,
     );
   }
 
@@ -64,5 +78,8 @@ class MaxHangState extends Equatable {
         restDurationSeconds,
         sessionStartTime,
         sessionEndTime,
+        isPaused,
+        accumulatedPauseDuration,
+        lastPauseTime,
       ];
 }
