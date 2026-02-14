@@ -16,7 +16,20 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (Migrator m) {
+      return m.createAll();
+    },
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        // we added the title column in v2
+        await m.addColumn(sessions, sessions.title);
+      }
+    },
+  );
 
   /// Writes an event to the log and updates read-models (Projections).
   Future<int> insertEvent(EventLogCompanion entry) {

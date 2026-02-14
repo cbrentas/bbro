@@ -178,6 +178,17 @@ class HomeScreen extends ConsumerWidget {
                 label: const Text('Start Volume Session (V2)'),
               ),
               const SizedBox(height: 16),
+              // NEW: Max Hang Session Button
+              ElevatedButton.icon(
+                onPressed: () => context.push('/max_hang'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orangeAccent,
+                  foregroundColor: Colors.black,
+                ),
+                icon: const Icon(Icons.timer),
+                label: const Text('Start Max Hang Session'),
+              ),
+              const SizedBox(height: 16),
               // History Button
               Center(
                  child: TextButton.icon(

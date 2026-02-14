@@ -153,12 +153,7 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
-            onPressed: () async {
-               if (confirm == true) { // Wait, logic below handles result
-                 // ...
-               }
-               Navigator.pop(context, true);
-            },
+            onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],

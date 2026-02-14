@@ -451,6 +451,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _gymNameMeta = const VerificationMeta(
     'gymName',
   );
@@ -503,6 +512,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     startedAt,
     endedAt,
     status,
+    title,
     gymName,
     totalSends,
     maxGrade,
@@ -546,6 +556,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       );
     } else if (isInserting) {
       context.missing(_statusMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
     }
     if (data.containsKey('gym_name')) {
       context.handle(
@@ -599,6 +615,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
       gymName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}gym_name'],
@@ -629,6 +649,7 @@ class Session extends DataClass implements Insertable<Session> {
   final DateTime startedAt;
   final DateTime? endedAt;
   final String status;
+  final String? title;
   final String? gymName;
   final int totalSends;
   final String? maxGrade;
@@ -638,6 +659,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.startedAt,
     this.endedAt,
     required this.status,
+    this.title,
     this.gymName,
     required this.totalSends,
     this.maxGrade,
@@ -652,6 +674,9 @@ class Session extends DataClass implements Insertable<Session> {
       map['ended_at'] = Variable<DateTime>(endedAt);
     }
     map['status'] = Variable<String>(status);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
     if (!nullToAbsent || gymName != null) {
       map['gym_name'] = Variable<String>(gymName);
     }
@@ -671,6 +696,9 @@ class Session extends DataClass implements Insertable<Session> {
           ? const Value.absent()
           : Value(endedAt),
       status: Value(status),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
       gymName: gymName == null && nullToAbsent
           ? const Value.absent()
           : Value(gymName),
@@ -692,6 +720,7 @@ class Session extends DataClass implements Insertable<Session> {
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       status: serializer.fromJson<String>(json['status']),
+      title: serializer.fromJson<String?>(json['title']),
       gymName: serializer.fromJson<String?>(json['gymName']),
       totalSends: serializer.fromJson<int>(json['totalSends']),
       maxGrade: serializer.fromJson<String?>(json['maxGrade']),
@@ -706,6 +735,7 @@ class Session extends DataClass implements Insertable<Session> {
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'status': serializer.toJson<String>(status),
+      'title': serializer.toJson<String?>(title),
       'gymName': serializer.toJson<String?>(gymName),
       'totalSends': serializer.toJson<int>(totalSends),
       'maxGrade': serializer.toJson<String?>(maxGrade),
@@ -718,6 +748,7 @@ class Session extends DataClass implements Insertable<Session> {
     DateTime? startedAt,
     Value<DateTime?> endedAt = const Value.absent(),
     String? status,
+    Value<String?> title = const Value.absent(),
     Value<String?> gymName = const Value.absent(),
     int? totalSends,
     Value<String?> maxGrade = const Value.absent(),
@@ -727,6 +758,7 @@ class Session extends DataClass implements Insertable<Session> {
     startedAt: startedAt ?? this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     status: status ?? this.status,
+    title: title.present ? title.value : this.title,
     gymName: gymName.present ? gymName.value : this.gymName,
     totalSends: totalSends ?? this.totalSends,
     maxGrade: maxGrade.present ? maxGrade.value : this.maxGrade,
@@ -738,6 +770,7 @@ class Session extends DataClass implements Insertable<Session> {
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       status: data.status.present ? data.status.value : this.status,
+      title: data.title.present ? data.title.value : this.title,
       gymName: data.gymName.present ? data.gymName.value : this.gymName,
       totalSends: data.totalSends.present
           ? data.totalSends.value
@@ -756,6 +789,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('status: $status, ')
+          ..write('title: $title, ')
           ..write('gymName: $gymName, ')
           ..write('totalSends: $totalSends, ')
           ..write('maxGrade: $maxGrade, ')
@@ -770,6 +804,7 @@ class Session extends DataClass implements Insertable<Session> {
     startedAt,
     endedAt,
     status,
+    title,
     gymName,
     totalSends,
     maxGrade,
@@ -783,6 +818,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.status == this.status &&
+          other.title == this.title &&
           other.gymName == this.gymName &&
           other.totalSends == this.totalSends &&
           other.maxGrade == this.maxGrade &&
@@ -794,6 +830,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<DateTime> startedAt;
   final Value<DateTime?> endedAt;
   final Value<String> status;
+  final Value<String?> title;
   final Value<String?> gymName;
   final Value<int> totalSends;
   final Value<String?> maxGrade;
@@ -804,6 +841,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.status = const Value.absent(),
+    this.title = const Value.absent(),
     this.gymName = const Value.absent(),
     this.totalSends = const Value.absent(),
     this.maxGrade = const Value.absent(),
@@ -815,6 +853,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     required DateTime startedAt,
     this.endedAt = const Value.absent(),
     required String status,
+    this.title = const Value.absent(),
     this.gymName = const Value.absent(),
     this.totalSends = const Value.absent(),
     this.maxGrade = const Value.absent(),
@@ -828,6 +867,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<String>? status,
+    Expression<String>? title,
     Expression<String>? gymName,
     Expression<int>? totalSends,
     Expression<String>? maxGrade,
@@ -839,6 +879,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (status != null) 'status': status,
+      if (title != null) 'title': title,
       if (gymName != null) 'gym_name': gymName,
       if (totalSends != null) 'total_sends': totalSends,
       if (maxGrade != null) 'max_grade': maxGrade,
@@ -852,6 +893,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<DateTime>? startedAt,
     Value<DateTime?>? endedAt,
     Value<String>? status,
+    Value<String?>? title,
     Value<String?>? gymName,
     Value<int>? totalSends,
     Value<String?>? maxGrade,
@@ -863,6 +905,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       status: status ?? this.status,
+      title: title ?? this.title,
       gymName: gymName ?? this.gymName,
       totalSends: totalSends ?? this.totalSends,
       maxGrade: maxGrade ?? this.maxGrade,
@@ -885,6 +928,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
     }
     if (gymName.present) {
       map['gym_name'] = Variable<String>(gymName.value);
@@ -911,6 +957,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('status: $status, ')
+          ..write('title: $title, ')
           ..write('gymName: $gymName, ')
           ..write('totalSends: $totalSends, ')
           ..write('maxGrade: $maxGrade, ')
@@ -2661,6 +2708,7 @@ typedef $$SessionsTableCreateCompanionBuilder =
       required DateTime startedAt,
       Value<DateTime?> endedAt,
       required String status,
+      Value<String?> title,
       Value<String?> gymName,
       Value<int> totalSends,
       Value<String?> maxGrade,
@@ -2673,6 +2721,7 @@ typedef $$SessionsTableUpdateCompanionBuilder =
       Value<DateTime> startedAt,
       Value<DateTime?> endedAt,
       Value<String> status,
+      Value<String?> title,
       Value<String?> gymName,
       Value<int> totalSends,
       Value<String?> maxGrade,
@@ -2748,6 +2797,11 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2851,6 +2905,11 @@ class $$SessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get gymName => $composableBuilder(
     column: $table.gymName,
     builder: (column) => ColumnOrderings(column),
@@ -2892,6 +2951,9 @@ class $$SessionsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
 
   GeneratedColumn<String> get gymName =>
       $composableBuilder(column: $table.gymName, builder: (column) => column);
@@ -2992,6 +3054,7 @@ class $$SessionsTableTableManager
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<String?> title = const Value.absent(),
                 Value<String?> gymName = const Value.absent(),
                 Value<int> totalSends = const Value.absent(),
                 Value<String?> maxGrade = const Value.absent(),
@@ -3002,6 +3065,7 @@ class $$SessionsTableTableManager
                 startedAt: startedAt,
                 endedAt: endedAt,
                 status: status,
+                title: title,
                 gymName: gymName,
                 totalSends: totalSends,
                 maxGrade: maxGrade,
@@ -3014,6 +3078,7 @@ class $$SessionsTableTableManager
                 required DateTime startedAt,
                 Value<DateTime?> endedAt = const Value.absent(),
                 required String status,
+                Value<String?> title = const Value.absent(),
                 Value<String?> gymName = const Value.absent(),
                 Value<int> totalSends = const Value.absent(),
                 Value<String?> maxGrade = const Value.absent(),
@@ -3024,6 +3089,7 @@ class $$SessionsTableTableManager
                 startedAt: startedAt,
                 endedAt: endedAt,
                 status: status,
+                title: title,
                 gymName: gymName,
                 totalSends: totalSends,
                 maxGrade: maxGrade,

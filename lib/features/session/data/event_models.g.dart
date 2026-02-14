@@ -6,6 +6,77 @@ part of 'event_models.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+MaxHangStartedEvent _$MaxHangStartedEventFromJson(Map<String, dynamic> json) =>
+    MaxHangStartedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+    );
+
+Map<String, dynamic> _$MaxHangStartedEventToJson(
+  MaxHangStartedEvent instance,
+) => <String, dynamic>{'occurredAt': instance.occurredAt.toIso8601String()};
+
+MaxHangPhaseStartedEvent _$MaxHangPhaseStartedEventFromJson(
+  Map<String, dynamic> json,
+) => MaxHangPhaseStartedEvent(
+  occurredAt: DateTime.parse(json['occurredAt'] as String),
+  phase: json['phase'] as String,
+  durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$MaxHangPhaseStartedEventToJson(
+  MaxHangPhaseStartedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'phase': instance.phase,
+  'durationSeconds': instance.durationSeconds,
+};
+
+MaxHangSettingsUpdatedEvent _$MaxHangSettingsUpdatedEventFromJson(
+  Map<String, dynamic> json,
+) => MaxHangSettingsUpdatedEvent(
+  occurredAt: DateTime.parse(json['occurredAt'] as String),
+  prepDurationSeconds: (json['prepDurationSeconds'] as num?)?.toInt(),
+  hangDurationSeconds: (json['hangDurationSeconds'] as num?)?.toInt(),
+  restDurationSeconds: (json['restDurationSeconds'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$MaxHangSettingsUpdatedEventToJson(
+  MaxHangSettingsUpdatedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'prepDurationSeconds': instance.prepDurationSeconds,
+  'hangDurationSeconds': instance.hangDurationSeconds,
+  'restDurationSeconds': instance.restDurationSeconds,
+};
+
+MaxHangSetAdjustedEvent _$MaxHangSetAdjustedEventFromJson(
+  Map<String, dynamic> json,
+) => MaxHangSetAdjustedEvent(
+  occurredAt: DateTime.parse(json['occurredAt'] as String),
+  newSetCount: (json['newSetCount'] as num).toInt(),
+);
+
+Map<String, dynamic> _$MaxHangSetAdjustedEventToJson(
+  MaxHangSetAdjustedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'newSetCount': instance.newSetCount,
+};
+
+MaxHangEndedEvent _$MaxHangEndedEventFromJson(Map<String, dynamic> json) =>
+    MaxHangEndedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+      totalSets: (json['totalSets'] as num).toInt(),
+      durationSeconds: (json['durationSeconds'] as num).toInt(),
+    );
+
+Map<String, dynamic> _$MaxHangEndedEventToJson(MaxHangEndedEvent instance) =>
+    <String, dynamic>{
+      'occurredAt': instance.occurredAt.toIso8601String(),
+      'totalSets': instance.totalSets,
+      'durationSeconds': instance.durationSeconds,
+    };
+
 SessionStartedEvent _$SessionStartedEventFromJson(Map<String, dynamic> json) =>
     SessionStartedEvent(
       occurredAt: DateTime.parse(json['occurredAt'] as String),
@@ -132,35 +203,6 @@ Map<String, dynamic> _$SessionEndedEventToJson(SessionEndedEvent instance) =>
       'durationSeconds': instance.durationSeconds,
     };
 
-SessionTitleUpdatedEvent _$SessionTitleUpdatedEventFromJson(
-  Map<String, dynamic> json,
-) => SessionTitleUpdatedEvent(
-  occurredAt: DateTime.parse(json['occurredAt'] as String),
-  sessionId: json['sessionId'] as String,
-  title: json['title'] as String,
-);
-
-Map<String, dynamic> _$SessionTitleUpdatedEventToJson(
-  SessionTitleUpdatedEvent instance,
-) => <String, dynamic>{
-  'occurredAt': instance.occurredAt.toIso8601String(),
-  'sessionId': instance.sessionId,
-  'title': instance.title,
-};
-
-SessionDeletedEvent _$SessionDeletedEventFromJson(Map<String, dynamic> json) =>
-    SessionDeletedEvent(
-      occurredAt: DateTime.parse(json['occurredAt'] as String),
-      sessionId: json['sessionId'] as String,
-    );
-
-Map<String, dynamic> _$SessionDeletedEventToJson(
-  SessionDeletedEvent instance,
-) => <String, dynamic>{
-  'occurredAt': instance.occurredAt.toIso8601String(),
-  'sessionId': instance.sessionId,
-};
-
 LimitProjectCreatedEvent _$LimitProjectCreatedEventFromJson(
   Map<String, dynamic> json,
 ) => LimitProjectCreatedEvent(
@@ -237,4 +279,33 @@ Map<String, dynamic> _$LimitProjectDeletedEventToJson(
 ) => <String, dynamic>{
   'occurredAt': instance.occurredAt.toIso8601String(),
   'projectId': instance.projectId,
+};
+
+SessionTitleUpdatedEvent _$SessionTitleUpdatedEventFromJson(
+  Map<String, dynamic> json,
+) => SessionTitleUpdatedEvent(
+  occurredAt: DateTime.parse(json['occurredAt'] as String),
+  sessionId: json['sessionId'] as String,
+  title: json['title'] as String,
+);
+
+Map<String, dynamic> _$SessionTitleUpdatedEventToJson(
+  SessionTitleUpdatedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'sessionId': instance.sessionId,
+  'title': instance.title,
+};
+
+SessionDeletedEvent _$SessionDeletedEventFromJson(Map<String, dynamic> json) =>
+    SessionDeletedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+      sessionId: json['sessionId'] as String,
+    );
+
+Map<String, dynamic> _$SessionDeletedEventToJson(
+  SessionDeletedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'sessionId': instance.sessionId,
 };

@@ -9,6 +9,7 @@ import 'features/limit_tracking/presentation/limit_projects_list_screen.dart';
 import 'features/tracker/data/models/session.dart';
 import 'features/tracker/presentation/tracker_screen.dart';
 import 'features/session/presentation/active_session_screen.dart';
+import 'features/max_hang/presentation/max_hang_screen.dart';
 
 class BbroApp extends StatelessWidget {
   BbroApp({super.key});
@@ -48,6 +49,10 @@ class BbroApp extends StatelessWidget {
       GoRoute(
         path: '/volume',
         builder: (context, state) => const ActiveSessionScreen(),
+      ),
+      GoRoute(
+        path: '/max_hang',
+        builder: (context, state) => const MaxHangScreen(),
       ),
     ],
   );

@@ -19,6 +19,7 @@ class Sessions extends Table {
   DateTimeColumn get startedAt => dateTime()();
   DateTimeColumn get endedAt => dateTime().nullable()();
   TextColumn get status => text()(); // 'active', 'paused', 'finished'
+  TextColumn get title => text().nullable()();
   TextColumn get gymName => text().nullable()();
   IntColumn get totalSends => integer().withDefault(const Constant(0))();
   TextColumn get maxGrade => text().nullable()();

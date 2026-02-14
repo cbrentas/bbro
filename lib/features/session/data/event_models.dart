@@ -50,10 +50,95 @@ sealed class AppEvent extends Equatable {
         return LimitAttemptLoggedEvent.fromJson(json);
       case 'limit_project_deleted':
         return LimitProjectDeletedEvent.fromJson(json);
+      case 'max_hang_started':
+        return MaxHangStartedEvent.fromJson(json);
+      case 'max_hang_phase_started':
+        return MaxHangPhaseStartedEvent.fromJson(json);
+      case 'max_hang_settings_updated':
+        return MaxHangSettingsUpdatedEvent.fromJson(json);
+      case 'max_hang_set_adjusted':
+        return MaxHangSetAdjustedEvent.fromJson(json);
+      case 'max_hang_ended':
+        return MaxHangEndedEvent.fromJson(json);
       default:
         throw FormatException('Unknown event type: $type');
     }
   }
+}
+
+@JsonSerializable()
+class MaxHangStartedEvent extends AppEvent {
+  const MaxHangStartedEvent({
+    required DateTime occurredAt,
+  }) : super(eventType: 'max_hang_started', occurredAt: occurredAt);
+
+  factory MaxHangStartedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangStartedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangStartedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangPhaseStartedEvent extends AppEvent {
+  final String phase; // 'prepare', 'hanging', 'resting', 'idle'
+  final int? durationSeconds; // For PREPARE, HANGING, RESTING. Can be null for IDLE.
+
+  const MaxHangPhaseStartedEvent({
+    required DateTime occurredAt,
+    required this.phase,
+    this.durationSeconds,
+  }) : super(eventType: 'max_hang_phase_started', occurredAt: occurredAt);
+
+  factory MaxHangPhaseStartedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangPhaseStartedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangPhaseStartedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangSettingsUpdatedEvent extends AppEvent {
+  final int? prepDurationSeconds;
+  final int? hangDurationSeconds;
+  final int? restDurationSeconds;
+
+  const MaxHangSettingsUpdatedEvent({
+    required DateTime occurredAt,
+    this.prepDurationSeconds,
+    this.hangDurationSeconds,
+    this.restDurationSeconds,
+  }) : super(eventType: 'max_hang_settings_updated', occurredAt: occurredAt);
+
+  factory MaxHangSettingsUpdatedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangSettingsUpdatedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangSettingsUpdatedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangSetAdjustedEvent extends AppEvent {
+  final int newSetCount;
+
+  const MaxHangSetAdjustedEvent({
+    required DateTime occurredAt,
+    required this.newSetCount,
+  }) : super(eventType: 'max_hang_set_adjusted', occurredAt: occurredAt);
+
+  factory MaxHangSetAdjustedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangSetAdjustedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangSetAdjustedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class MaxHangEndedEvent extends AppEvent {
+  final int totalSets;
+  final int durationSeconds;
+
+  const MaxHangEndedEvent({
+    required DateTime occurredAt,
+    required this.totalSets,
+    required this.durationSeconds,
+  }) : super(eventType: 'max_hang_ended', occurredAt: occurredAt);
+
+  factory MaxHangEndedEvent.fromJson(Map<String, dynamic> json) => _$MaxHangEndedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$MaxHangEndedEventToJson(this)..['event_type'] = eventType;
 }
 
 @JsonSerializable()
@@ -269,4 +354,34 @@ class LimitProjectDeletedEvent extends AppEvent {
   factory LimitProjectDeletedEvent.fromJson(Map<String, dynamic> json) => _$LimitProjectDeletedEventFromJson(json);
   @override
   Map<String, dynamic> toJson() => _$LimitProjectDeletedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class SessionTitleUpdatedEvent extends AppEvent {
+  final String sessionId;
+  final String title;
+
+  const SessionTitleUpdatedEvent({
+    required DateTime occurredAt,
+    required this.sessionId,
+    required this.title,
+  }) : super(eventType: 'session_title_updated', occurredAt: occurredAt);
+
+  factory SessionTitleUpdatedEvent.fromJson(Map<String, dynamic> json) => _$SessionTitleUpdatedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$SessionTitleUpdatedEventToJson(this)..['event_type'] = eventType;
+}
+
+@JsonSerializable()
+class SessionDeletedEvent extends AppEvent {
+  final String sessionId;
+
+  const SessionDeletedEvent({
+    required DateTime occurredAt,
+    required this.sessionId,
+  }) : super(eventType: 'session_deleted', occurredAt: occurredAt);
+
+  factory SessionDeletedEvent.fromJson(Map<String, dynamic> json) => _$SessionDeletedEventFromJson(json);
+  @override
+  Map<String, dynamic> toJson() => _$SessionDeletedEventToJson(this)..['event_type'] = eventType;
 }
