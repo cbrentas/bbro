@@ -77,10 +77,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         // actions...
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/'),
-        ),
+
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),

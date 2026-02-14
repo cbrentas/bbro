@@ -132,6 +132,35 @@ Map<String, dynamic> _$SessionEndedEventToJson(SessionEndedEvent instance) =>
       'durationSeconds': instance.durationSeconds,
     };
 
+SessionTitleUpdatedEvent _$SessionTitleUpdatedEventFromJson(
+  Map<String, dynamic> json,
+) => SessionTitleUpdatedEvent(
+  occurredAt: DateTime.parse(json['occurredAt'] as String),
+  sessionId: json['sessionId'] as String,
+  title: json['title'] as String,
+);
+
+Map<String, dynamic> _$SessionTitleUpdatedEventToJson(
+  SessionTitleUpdatedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'sessionId': instance.sessionId,
+  'title': instance.title,
+};
+
+SessionDeletedEvent _$SessionDeletedEventFromJson(Map<String, dynamic> json) =>
+    SessionDeletedEvent(
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+      sessionId: json['sessionId'] as String,
+    );
+
+Map<String, dynamic> _$SessionDeletedEventToJson(
+  SessionDeletedEvent instance,
+) => <String, dynamic>{
+  'occurredAt': instance.occurredAt.toIso8601String(),
+  'sessionId': instance.sessionId,
+};
+
 LimitProjectCreatedEvent _$LimitProjectCreatedEventFromJson(
   Map<String, dynamic> json,
 ) => LimitProjectCreatedEvent(
@@ -157,6 +186,9 @@ LimitProjectUpdatedEvent _$LimitProjectUpdatedEventFromJson(
 ) => LimitProjectUpdatedEvent(
   occurredAt: DateTime.parse(json['occurredAt'] as String),
   projectId: json['projectId'] as String,
+  title: json['title'] as String?,
+  grade: json['grade'] as String?,
+  moves: (json['moves'] as num?)?.toInt(),
   isCompleted: json['isCompleted'] as bool?,
   percentageComplete: (json['percentageComplete'] as num?)?.toDouble(),
 );
@@ -166,6 +198,9 @@ Map<String, dynamic> _$LimitProjectUpdatedEventToJson(
 ) => <String, dynamic>{
   'occurredAt': instance.occurredAt.toIso8601String(),
   'projectId': instance.projectId,
+  'title': instance.title,
+  'grade': instance.grade,
+  'moves': instance.moves,
   'isCompleted': instance.isCompleted,
   'percentageComplete': instance.percentageComplete,
 };
