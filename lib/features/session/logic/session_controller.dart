@@ -24,14 +24,6 @@ class SessionController extends StateNotifier<SessionState> {
   /// Call this when the app starts.
   Future<void> restoreLastSession() async {
       // Find the most recent 'active' session from the database.
-      // For V1, we'll just query the sessions table for the last one that isn't 'finished'.
-      // If we don't have the Sessions table fully synced in V1 yet (because we are doing derived state),
-      // we might need to check the event log directly.
-      
-      // Let's assume we implement the 'Sessions' table synchronization in AppDatabase later or 
-      // rely on the EventLog for now.
-      // Simplest V1: Query distinct session_ids, pick last, check if ended.
-      
       final lastEvent = await (db.select(db.eventLog)
         ..orderBy([(t) => drift.OrderingTerm(expression: t.id, mode: drift.OrderingMode.desc)])
         ..limit(1))
@@ -40,8 +32,6 @@ class SessionController extends StateNotifier<SessionState> {
       if (lastEvent != null) {
           final lastSessionId = lastEvent.sessionId;
           // Check if this session is ended.
-          // We must replay to know for sure, or check if we have a 'session_ended' event.
-          
           final sessionEvents = await (db.select(db.eventLog)
             ..where((t) => t.sessionId.equals(lastSessionId))
             ..orderBy([(t) => drift.OrderingTerm(expression: t.id)])).get();
@@ -64,8 +54,20 @@ class SessionController extends StateNotifier<SessionState> {
     await _append(event);
   }
 
+  Future<void> resumeSession(String sessionId) async {
+    _currentSessionId = sessionId;
+    final events = await (db.select(db.eventLog)
+      ..where((t) => t.sessionId.equals(sessionId))
+      ..orderBy([(t) => drift.OrderingTerm(expression: t.id)]))
+      .get();
+
+    final appEvents = events.map((e) => AppEvent.fromJson(jsonDecode(e.payload))).toList();
+    state = reduce(appEvents);
+    await _append(SessionResumedEvent(occurredAt: DateTime.now().toUtc()));
+  }
+
   Future<void> logClimb(String grade) async {
-    if (_currentSessionId == null) await startSession(); // Auto-start if needed? Or enforced? SPEC says "Tap Start". Let's enforce implicit start for robustness if dev forgets.
+    if (_currentSessionId == null) await startSession(); // Auto-start if needed
     
     final event = ClimbLoggedEvent(
       occurredAt: DateTime.now().toUtc(),
@@ -86,10 +88,24 @@ class SessionController extends StateNotifier<SessionState> {
   Future<void> undoLast() async {
     if (state.climbs.isEmpty) return;
     final lastClimb = state.climbs.last;
+    await _undoClimb(lastClimb.climbUuid);
+  }
 
+  Future<void> undoLastClimbOfGrade(String grade) async {
+    // Find last climb of this grade
+    final reversed = state.climbs.reversed;
+    try {
+        final target = reversed.firstWhere((c) => c.grade == grade);
+        await _undoClimb(target.climbUuid);
+    } catch (e) {
+        // Not found, ignore
+    }
+  }
+
+  Future<void> _undoClimb(String climbUuid) async {
     final event = ClimbUndoneEvent(
       occurredAt: DateTime.now().toUtc(),
-      targetClimbUuid: lastClimb.climbUuid,
+      targetClimbUuid: climbUuid,
     );
     await _append(event);
   }
@@ -122,11 +138,10 @@ class SessionController extends StateNotifier<SessionState> {
     ));
 
     // 2. Re-read all events for this session to update state (Append-Only source of truth)
-    // In V1 we read ALL events for the session.
     final events = await (db.select(db.eventLog)
       ..where((t) => t.sessionId.equals(_currentSessionId!))
       ..orderBy([(t) => drift.OrderingTerm(expression: t.id)]))
-      .get(); // Drift sorts by PK by default usually but good to be explicit or rely on list order from DB
+      .get(); 
 
     // Parse events
     final appEvents = events.map((e) => AppEvent.fromJson(jsonDecode(e.payload))).toList();

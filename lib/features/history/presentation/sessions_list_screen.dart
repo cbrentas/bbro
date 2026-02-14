@@ -1,11 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../tracker/data/models/session.dart';
+import '../../../core/database/app_database.dart'; // Drift models
 import '../../tracker/data/session_repository.dart';
-import '../../tracker/presentation/providers/tracker_provider.dart';
+import '../../session/logic/session_controller.dart'; 
 
 class SessionsListScreen extends ConsumerStatefulWidget {
   const SessionsListScreen({super.key});
@@ -15,7 +14,6 @@ class SessionsListScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
-  final SessionRepository _repository = SessionRepository();
   List<Session> _sessions = [];
   bool _isLoading = true;
 
@@ -26,11 +24,20 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
   }
 
   Future<void> _loadSessions() async {
-    final list = await _repository.loadSessions();
-    setState(() {
-      _sessions = list;
-      _isLoading = false;
-    });
+    // Determine if we need to load from repo.
+    // Repo returns Drift sessions.
+    final list = await ref.read(sessionRepositoryProvider).loadSessions();
+    if (mounted) {
+      setState(() {
+        _sessions = list;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _resumeSession(Session session) async {
+    await ref.read(sessionControllerProvider.notifier).resumeSession(session.id);
+    if (mounted) context.go('/tracker');
   }
 
   @override
@@ -45,9 +52,10 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
                   itemCount: _sessions.length,
                   itemBuilder: (context, index) {
                     final session = _sessions[index];
-                    final dateStr = DateFormat('MMM d, y • HH:mm').format(session.startTime);
-                    final totalProblems = session.grades.fold(0, (sum, g) => sum + g.count);
-                    final isActive = session.completedTime == null;
+                    final dateStr = DateFormat('MMM d, y • HH:mm').format(session.startedAt);
+                    final totalProblems = session.totalSends; 
+                    final isActive = session.endedAt == null;
+                    final durationMinutes = session.endedAt?.difference(session.startedAt).inMinutes ?? 0;
 
                     return Card(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -55,14 +63,14 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
                         leading: CircleAvatar(
                           backgroundColor: isActive 
                               ? Theme.of(context).colorScheme.primary 
-                              : Colors.grey.withValues(alpha: 0.2),
+                              : Colors.grey.withOpacity(0.2),
                           child: Icon(
                             Icons.history, 
                             color: isActive ? Colors.black : Colors.white
                           ),
                         ),
-                        title: Text(session.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('$dateStr\n$totalProblems Problems • ${session.durationMinutes}m Session'),
+                        title: Text(session.title ?? 'Untitled Session', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('$dateStr\n$totalProblems Problems • ${isActive ? "Active" : "${durationMinutes}m"}'),
                         isThreeLine: true,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -76,8 +84,7 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
                                 } else if (value == 'delete') {
                                   _showDeleteConfirmDialog(session);
                                 } else if (value == 'stats') {
-                                  // Navigate to stats
-                                  context.push('/stats', extra: session);
+                                  // context.push('/stats', extra: session);
                                 }
                               },
                               itemBuilder: (context) => [
@@ -99,12 +106,9 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
                         ),
                         onTap: () {
                            if (isActive) {
-                             ref.read(trackerProvider.notifier).loadSession(session);
-                             context.go('/tracker');
+                             _resumeSession(session);
                            } else {
-                             // Go to stats? Or just view? 
-                             // For now go to stats
-                             context.push('/stats', extra: session);
+                             // context.push('/stats', extra: session);
                            }
                         },
                       ),
@@ -129,7 +133,7 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
             onPressed: () async {
-              await ref.read(trackerProvider.notifier).updateSessionTitle(session.id, controller.text);
+              await ref.read(sessionRepositoryProvider).updateSessionTitle(session.id, controller.text);
               Navigator.pop(context);
               _loadSessions(); // Refresh list
             },
@@ -141,23 +145,29 @@ class _SessionsListScreenState extends ConsumerState<SessionsListScreen> {
   }
 
   Future<void> _showDeleteConfirmDialog(Session session) async {
-    await showDialog(
+    final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Session'),
         content: const Text('Are you sure you want to delete this session? This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () async {
-              await ref.read(trackerProvider.notifier).deleteSession(session.id);
-              Navigator.pop(context);
-              _loadSessions(); // Refresh list
+               if (confirm == true) { // Wait, logic below handles result
+                 // ...
+               }
+               Navigator.pop(context, true);
             },
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
+
+    if (confirm == true) {
+      await ref.read(sessionRepositoryProvider).deleteSession(session.id);
+      _loadSessions(); // Refresh list
+    }
   }
 }

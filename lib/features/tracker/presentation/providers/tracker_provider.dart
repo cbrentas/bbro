@@ -1,199 +1,114 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../data/models/grade_count.dart';
-import '../../data/models/session.dart';
-import '../../data/session_repository.dart';
+import '../../../session/logic/session_controller.dart';
 import 'rest_timer_provider.dart';
 import 'timer_provider.dart';
 
 class TrackerNotifier extends Notifier<List<GradeCount>> {
-  final SessionRepository _repository = SessionRepository();
-  Session? _currentSession;
+  // We maintain a list of "Active Grades" (buckets) to show in the UI.
+  // The counts are derived from SessionController state.
+  List<GradeCount> _buckets = [
+      GradeCount(id: const Uuid().v4(), label: 'V0'),
+      GradeCount(id: const Uuid().v4(), label: 'V1'),
+      GradeCount(id: const Uuid().v4(), label: 'V2'),
+      GradeCount(id: const Uuid().v4(), label: 'V3'),
+      GradeCount(id: const Uuid().v4(), label: 'V4'),
+      GradeCount(id: const Uuid().v4(), label: 'V5'),
+      GradeCount(id: const Uuid().v4(), label: 'V6'),
+  ];
 
   @override
   List<GradeCount> build() {
-    // Default state
-    return [
-      GradeCount(id: const Uuid().v4(), label: '3'),
-      GradeCount(id: const Uuid().v4(), label: '4'),
-      GradeCount(id: const Uuid().v4(), label: '5'),
-    ];
+    final sessionState = ref.watch(sessionControllerProvider);
+    
+    // Map climbs to counts
+    final counts = <String, int>{};
+    for (var climb in sessionState.climbs) {
+      counts[climb.grade] = (counts[climb.grade] ?? 0) + 1;
+    }
+    
+    // Update buckets with counts
+    // Also ensure all grades in session are present in buckets (if we support dynamic adding)
+    final newBuckets = <GradeCount>[];
+    
+    // 1. Existing buckets
+    for (var bucket in _buckets) {
+      final count = counts[bucket.label] ?? 0;
+      newBuckets.add(bucket.copyWith(count: count));
+      counts.remove(bucket.label); // Handled
+    }
+    
+    // 2. New buckets from history (if any)
+    for (var entry in counts.entries) {
+      newBuckets.add(GradeCount(id: const Uuid().v4(), label: entry.key, count: entry.value));
+      _buckets.add(newBuckets.last); // persist structure
+    }
+    
+    return newBuckets;
   }
-
-  // --- Session Management ---
 
   Future<void> startNewSession(int durationMinutes) async {
-    final startTime = DateTime.now();
-    _currentSession = Session(
-      id: const Uuid().v4(),
-      startTime: startTime,
-      durationMinutes: durationMinutes,
-      grades: state,
-    );
-    await _repository.saveSession(_currentSession!);
-    ref.read(activeSessionStatusProvider.notifier).set(_currentSession);
+    // SessionController handles creation logic
+    await ref.read(sessionControllerProvider.notifier).startSession();
     
-    // Initialize Timer (but don't start yet, wait for manual start)
-    ref.read(timerProvider.notifier).initializeFromSession(startTime, durationMinutes);
-  }
-
-  Future<void> loadSession(Session session) async {
-    print('DEBUG: Loading session ${session.id}');
-    _currentSession = session;
-    state = session.grades;
-    // Only set active if it's not finished
-    if (session.completedTime == null) {
-       ref.read(activeSessionStatusProvider.notifier).set(_currentSession);
-    } else {
-       ref.read(activeSessionStatusProvider.notifier).set(null);
-    }
-    
-    // Initialize Timer with restored state
+    // Initialize Timer
     ref.read(timerProvider.notifier).initializeFromSession(
-      session.startTime, 
-      session.durationMinutes,
-      targetEndTime: session.timerTargetEndTime,
-      remainingSeconds: session.timerRemainingSeconds,
-    );
+      DateTime.now(), 
+      durationMinutes,
+    ); 
   }
-  
-  Future<void> deleteSession(String sessionId) async {
-    // If we're deleting the active session...
-    
-    // Stop logs, clear state
-    if (_currentSession?.id == sessionId) {
-      ref.read(timerProvider.notifier).stop();
-      ref.read(activeSessionStatusProvider.notifier).set(null);
-      _currentSession = null;
-      // Reset state? Maybe keep it or reset
-    }
-    
-    await _repository.deleteSession(sessionId);
-  }
-  
-  Future<void> updateSessionTitle(String sessionId, String newTitle) async {
-    if (_currentSession?.id == sessionId) {
-      _currentSession = _currentSession!.copyWith(title: newTitle);
-      await _repository.saveSession(_currentSession!);
-      ref.read(activeSessionStatusProvider.notifier).set(_currentSession);
-    } else {
-      // Load, update, save
-      final sessions = await _repository.loadSessions();
-      final index = sessions.indexWhere((s) => s.id == sessionId);
-      if (index != -1) {
-        final updated = sessions[index].copyWith(title: newTitle);
-        await _repository.saveSession(updated);
-      }
-    }
-  }
-
-  Future<void> finishSession() async {
-    if (_currentSession == null) return;
-    
-    _currentSession = Session(
-      id: _currentSession!.id,
-      startTime: _currentSession!.startTime,
-      durationMinutes: _currentSession!.durationMinutes,
-      completedTime: DateTime.now(), // Mark as done
-      timerTargetEndTime: null, 
-      timerRemainingSeconds: null,
-      grades: state,
-      logs: _currentSession!.logs,
-    );
-    await _repository.saveSession(_currentSession!);
-    
-    // Clear active state
-    ref.read(activeSessionStatusProvider.notifier).set(null);
-    
-    // Stop timer
-    ref.read(timerProvider.notifier).stop();
-  }
-
-  // --- Logic ---
 
   Future<void> increment(String id) async {
-    // Find grade first to log event
-    final gradeIndex = state.indexWhere((g) => g.id == id);
-    if (gradeIndex != -1) {
-      final grade = state[gradeIndex];
-      // Log event if session active
-      if (_currentSession != null) {
-        final event = SessionEvent(
-          timestamp: DateTime.now(),
-          gradeId: grade.id,
-          gradeLabel: grade.label,
-        );
-        _currentSession = _currentSession!.copyWith(
-          events: [..._currentSession!.events, event],
-        );
-      }
-    }
-
-    state = [
-      for (final grade in state)
-        if (grade.id == id)
-          grade.copyWith(count: grade.count + 1)
-        else
-          grade
-    ];
-    _updateSession();
+    final bucket = state.firstWhere((g) => g.id == id);
+    await ref.read(sessionControllerProvider.notifier).logClimb(bucket.label);
     
     ref.read(consecutiveSendsProvider.notifier).increment();
   }
 
   Future<void> decrement(String id) async {
-    state = [
-      for (final grade in state)
-        if (grade.id == id && grade.count > 0)
-          grade.copyWith(count: grade.count - 1)
-        else
-          grade
-    ];
-    _updateSession();
+    final bucket = state.firstWhere((g) => g.id == id);
+    if (bucket.count > 0) {
+      await ref.read(sessionControllerProvider.notifier).undoLastClimbOfGrade(bucket.label);
+    }
   }
 
   Future<void> addRow(String label) async {
-    state = [
-      ...state,
-      GradeCount(id: const Uuid().v4(), label: label),
-    ];
-    _updateSession();
+    _buckets.add(GradeCount(id: const Uuid().v4(), label: label));
+    ref.notifyListeners(); // Force rebuild
   }
   
-  // Public method to force save (e.g. when timer pauses/starts)
-  Future<void> saveSessionState() async {
-    await _updateSession();
+  Future<void> updateSessionTitle(String sessionId, String newTitle) async {
+     // Not supported in SessionController derived state yet
   }
 
-  Future<void> _updateSession() async {
-    if (_currentSession != null) {
-      // Fetch latest timer state
-      final timerState = ref.read(timerProvider);
-      
-      print('DEBUG: Updating session storage. Timer Running: ${timerState.isRunning}');
-      
-      _currentSession = Session(
-        id: _currentSession!.id,
-        startTime: _currentSession!.startTime,
-        durationMinutes: _currentSession!.durationMinutes,
-        completedTime: _currentSession!.completedTime,
-        // Save Timer State
-        timerTargetEndTime: timerState.targetEndTime, 
-        timerRemainingSeconds: timerState.targetEndTime == null ? timerState.remaining.inSeconds : null,
-        
-        grades: state,
-        logs: _currentSession!.logs,
-        events: _currentSession!.events,
-      );
-      await _repository.saveSession(_currentSession!);
-    }
+  Future<void> finishSession() async {
+     await ref.read(sessionControllerProvider.notifier).endSession();
+     ref.read(timerProvider.notifier).stop();
+  }
+
+  /// Called by TimerWidget to force persistence.
+  /// In Event Sourcing, events are persisted immediately, so this is a no-op 
+  /// or can be used for extra safety/checkpointing if implemented.
+  Future<void> saveSessionState() async {
+    // No-op for now as SessionController auto-saves events.
+  }
+  
+  Future<void> deleteSession(String sessionId) async {
+      // Proxy to generic repository or controller if needed, 
+      // but usually UI calls repository directly for history deletion.
+      // If deleting ACTIVE session:
+      final current = ref.read(sessionControllerProvider);
+      // We don't have sessionId in SessionState easily available without query?
+      // Actually SessionController has _currentSessionId but it's private.
+      // But we can just call endSession if it matches?
+      // For now, let's assume this is called from History screen.
+      // Refactor: SessionsListScreen calls SessionRepository directly now.
   }
 }
 
 final trackerProvider = NotifierProvider<TrackerNotifier, List<GradeCount>>(TrackerNotifier.new);
 
-// ... existing providers ...
 final totalCountProvider = Provider<int>((ref) {
   final grades = ref.watch(trackerProvider);
   return grades.fold(0, (sum, item) => sum + item.count);
@@ -213,13 +128,13 @@ class ConsecutiveSendsNotifier extends Notifier<int> {
     }
   }
 }
-class ActiveSessionNotifier extends Notifier<Session?> {
-  @override
-  Session? build() => null;
-  
-  void set(Session? session) {
-    state = session;
-  }
-}
 
-final activeSessionStatusProvider = NotifierProvider<ActiveSessionNotifier, Session?>(ActiveSessionNotifier.new);
+// ActiveSessionStatusProvider 
+class ActiveSessionNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref.watch(sessionControllerProvider).isActive;
+  }
+  void set(dynamic _) {} // No-op, derived
+}
+final activeSessionStatusProvider = NotifierProvider<ActiveSessionNotifier, bool>(ActiveSessionNotifier.new);

@@ -1,39 +1,51 @@
-
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'models/session.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:bbro/core/database/app_database.dart';
+import 'package:bbro/features/session/data/event_models.dart';
+import 'package:bbro/features/session/logic/session_controller.dart';
+
+final sessionRepositoryProvider = Provider<SessionRepository>((ref) {
+  return SessionRepository(ref.watch(databaseProvider));
+});
 
 class SessionRepository {
-  static const String _keySessions = 'sessions';
+  final AppDatabase db;
+  
+  SessionRepository(this.db);
   
   Future<List<Session>> loadSessions() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonList = prefs.getStringList(_keySessions) ?? [];
-    return jsonList.map((str) => Session.fromMap(json.decode(str))).toList();
+    return await (db.select(db.sessions)
+      ..orderBy([(t) => drift.OrderingTerm(expression: t.startedAt, mode: drift.OrderingMode.desc)]))
+      .get();
   }
 
-  Future<void> saveSession(Session session) async {
-    final prefs = await SharedPreferences.getInstance();
-    final sessions = await loadSessions();
+  Future<void> updateSessionTitle(String sessionId, String newTitle) async {
+    final event = SessionTitleUpdatedEvent(
+      occurredAt: DateTime.now().toUtc(),
+      sessionId: sessionId,
+      title: newTitle,
+    );
     
-    final index = sessions.indexWhere((s) => s.id == session.id);
-    if (index != -1) {
-      sessions[index] = session;
-    } else {
-      sessions.insert(0, session); // Newest first
-    }
-    
-    final jsonList = sessions.map((s) => json.encode(s.toMap())).toList();
-    await prefs.setStringList(_keySessions, jsonList);
+    await db.insertEvent(EventLogCompanion.insert(
+      sessionId: sessionId,
+      eventType: event.eventType,
+      occurredAt: event.occurredAt,
+      payload: jsonEncode(event.toJson()),
+    ));
   }
   
   Future<void> deleteSession(String sessionId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final sessions = await loadSessions();
+    final event = SessionDeletedEvent(
+      occurredAt: DateTime.now().toUtc(),
+      sessionId: sessionId,
+    );
     
-    sessions.removeWhere((s) => s.id == sessionId);
-    
-    final jsonList = sessions.map((s) => json.encode(s.toMap())).toList();
-    await prefs.setStringList(_keySessions, jsonList);
+    await db.insertEvent(EventLogCompanion.insert(
+      sessionId: sessionId,
+      eventType: event.eventType,
+      occurredAt: event.occurredAt,
+      payload: jsonEncode(event.toJson()),
+    ));
   }
 }
